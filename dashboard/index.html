@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCP Slack Agent Admin Control Center</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg-dark: #070913;
+            --panel-bg: rgba(16, 20, 38, 0.6);
+            --border-glow: rgba(138, 43, 226, 0.2);
+            --primary: #9d4edd;
+            --primary-glow: rgba(157, 78, 221, 0.4);
+            --accent: #00f5d4;
+            --accent-glow: rgba(0, 245, 212, 0.4);
+            --text-main: #f8f9fa;
+            --text-muted: #9499b3;
+            --success: #00f5d4;
+            --danger: #ff007f;
+            --font-main: 'Outfit', sans-serif;
+            --font-mono: 'Space Grotesk', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background: linear-gradient(135deg, #070913 0%, #0c0f2b 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Abstract glowing particles in background */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 20%;
+            left: 10%;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(157, 78, 221, 0.15) 0%, transparent 70%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        body::after {
+            content: '';
+            position: absolute;
+            bottom: 10%;
+            right: 10%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(0, 245, 212, 0.12) 0%, transparent 70%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .dashboard-container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header styling */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: 2.5rem;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            background: linear-gradient(135deg, var(--primary) 0%, #7b2cbf 100%);
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .logo-section h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            font-family: var(--font-mono);
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--text-main) 30%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-section span {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent);
+            border: 1px solid rgba(0, 245, 212, 0.3);
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-left: 10px;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            background: rgba(16, 20, 38, 0.8);
+            border: 1px solid var(--border-glow);
+            padding: 8px 16px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(10px);
+        }
+
+        .pulse-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--success);
+            box-shadow: 0 0 10px var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        /* Metrics grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .metric-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(157, 78, 221, 0.4);
+            box-shadow: 0 10px 25px -10px rgba(157, 78, 221, 0.15);
+        }
+
+        .metric-info h3 {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .metric-info p {
+            font-size: 2rem;
+            font-weight: 800;
+            font-family: var(--font-mono);
+            color: var(--text-main);
+        }
+
+        .metric-icon {
+            background: rgba(255, 255, 255, 0.03);
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .metric-card:hover .metric-icon {
+            color: var(--accent);
+            border-color: rgba(0, 245, 212, 0.2);
+            background: rgba(0, 245, 212, 0.05);
+        }
+
+        /* Two-column layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-glow);
+            border-radius: 20px;
+            padding: 2rem;
+            backdrop-filter: blur(12px);
+            margin-bottom: 2rem;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 1rem;
+        }
+
+        .panel-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-title i {
+            color: var(--primary);
+        }
+
+        /* Server list styling */
+        .server-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .server-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+
+        .server-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .server-details {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .server-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .server-cmd {
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            background: rgba(0, 0, 0, 0.2);
+            padding: 2px 6px;
+            border-radius: 4px;
+            max-width: 450px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .server-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .tools-count-badge {
+            background: rgba(157, 78, 221, 0.15);
+            border: 1px solid rgba(157, 78, 221, 0.3);
+            color: #d8b4fe;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .indicator-online {
+            color: var(--accent);
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Tool filter and list */
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 1.5rem;
+        }
+
+        .search-input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-family: var(--font-main);
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary);
+        }
+
+        .tools-list {
+            max-height: 400px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            padding-right: 5px;
+        }
+
+        .tools-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .tools-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .tool-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 1.25rem;
+            transition: all 0.2s ease;
+        }
+
+        .tool-card:hover {
+            border-color: rgba(157, 78, 221, 0.3);
+            background: rgba(157, 78, 221, 0.02);
+        }
+
+        .tool-name {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            color: #d8b4fe;
+            margin-bottom: 4px;
+            font-size: 1.05rem;
+        }
+
+        .tool-desc {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+            margin-bottom: 8px;
+        }
+
+        .tool-schema {
+            font-size: 0.8rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 8px;
+            font-family: monospace;
+            overflow-x: auto;
+            color: #c084fc;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .form-control {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            padding: 12px;
+            border-radius: 8px;
+            font-family: var(--font-main);
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(157, 78, 221, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary) 0%, #7b2cbf 100%);
+            border: none;
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            font-family: var(--font-main);
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px var(--primary-glow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(157, 78, 221, 0.6);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* Logs table */
+        .logs-table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .logs-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .logs-table th {
+            padding: 12px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .logs-table td {
+            padding: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.9rem;
+        }
+
+        .logs-table tr:hover td {
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .log-time {
+            color: var(--text-muted);
+            font-family: monospace;
+        }
+
+        .badge-type {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            font-family: monospace;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .badge-slack {
+            background: rgba(0, 245, 212, 0.15);
+            color: #00f5d4;
+            border: 1px solid rgba(0, 245, 212, 0.3);
+        }
+
+        .badge-tool {
+            background: rgba(157, 78, 221, 0.15);
+            color: #d8b4fe;
+            border: 1px solid rgba(157, 78, 221, 0.3);
+        }
+
+        .badge-mcp {
+            background: rgba(255, 165, 0, 0.15);
+            color: orange;
+            border: 1px solid rgba(255, 165, 0, 0.3);
+        }
+
+        .status-success {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .status-failed {
+            color: var(--danger);
+            font-weight: 600;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(0, 245, 212, 0.7);
+            }
+            70% {
+                transform: scale(1);
+                box-shadow: 0 0 0 10px rgba(0, 245, 212, 0);
+            }
+            100% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(0, 245, 212, 0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <header>
+            <div class="logo-section">
+                <div class="logo-icon">
+                    <i data-lucide="bot" style="color: white; width: 24px; height: 24px;"></i>
+                </div>
+                <div>
+                    <h1>Slack AI Control Center</h1>
+                </div>
+                <span id="environment-mode">Mock Mode</span>
+            </div>
+            <div class="status-badge">
+                <div class="pulse-dot"></div>
+                <span style="font-weight: 600; font-size: 0.9rem;">Agent Gateway: Online</span>
+            </div>
+        </header>
+
+        <!-- Metrics Grid -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-info">
+                    <h3>Total Queries</h3>
+                    <p id="metric-queries">0</p>
+                </div>
+                <div class="metric-icon">
+                    <i data-lucide="message-square"></i>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-info">
+                    <h3>Tool Executions</h3>
+                    <p id="metric-tools">0</p>
+                </div>
+                <div class="metric-icon">
+                    <i data-lucide="play-circle"></i>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-info">
+                    <h3>Active Threads</h3>
+                    <p id="metric-conversations">0</p>
+                </div>
+                <div class="metric-icon">
+                    <i data-lucide="users"></i>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-info">
+                    <h3>System Uptime</h3>
+                    <p id="metric-uptime">0s</p>
+                </div>
+                <div class="metric-icon">
+                    <i data-lucide="clock"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Workspace -->
+        <div class="dashboard-grid">
+            <!-- Left Side: MCP Servers & Tools -->
+            <div>
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title"><i data-lucide="server"></i>Connected MCP Server Subprocesses</h2>
+                        <span class="tools-count-badge" id="servers-count">0 servers</span>
+                    </div>
+                    <div class="server-list" id="server-list-container">
+                        <!-- Servers injected here -->
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title"><i data-lucide="wrench"></i>Available Agent Tools</h2>
+                        <span class="tools-count-badge" id="tools-count">0 tools</span>
+                    </div>
+                    <div class="filter-bar">
+                        <input type="text" id="tool-search" class="search-input" placeholder="Search tools by name or description...">
+                    </div>
+                    <div class="tools-list" id="tools-list-container">
+                        <!-- Tools injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Connect Server & Agent Logs -->
+            <div>
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title"><i data-lucide="plus-circle"></i>Connect MCP Server</h2>
+                    </div>
+                    <form id="connect-server-form" onsubmit="connectServer(event)">
+                        <div class="form-group">
+                            <label for="server-name">Server Name</label>
+                            <input type="text" id="server-name" class="form-control" placeholder="e.g. github, filesystem" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="server-cmd">Startup Command (JSON String Array)</label>
+                            <input type="text" id="server-cmd" class="form-control" placeholder='e.g. ["npx", "-y", "@modelcontextprotocol/server-github"]' required>
+                        </div>
+                        <button type="submit" class="btn">
+                            <i data-lucide="link"></i> Establish Connection
+                        </button>
+                    </form>
+                    <p id="connect-status" style="margin-top: 10px; font-size: 0.9rem; text-align: center;"></p>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title"><i data-lucide="activity"></i>Recent Operations Logs</h2>
+                    </div>
+                    <div class="logs-table-container">
+                        <table class="logs-table">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Event</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-container">
+                                <tr>
+                                    <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 2rem;">No logs available yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Set API host base url dynamically based on current window location
+        const API_BASE = window.location.origin;
+
+        // In-memory tools cache
+        let allTools = [];
+
+        // Fetch logs, status, metrics
+        async function fetchSystemData() {
+            try {
+                // Fetch metrics
+                const usageRes = await fetch(`${API_BASE}/api/agent/usage`);
+                const usageData = await usageRes.json();
+                document.getElementById('metric-queries').innerText = usageData.total_queries || 0;
+                document.getElementById('metric-tools').innerText = usageData.successful_tool_calls || 0;
+                document.getElementById('metric-conversations').innerText = usageData.active_conversations || 0;
+                document.getElementById('metric-uptime').innerText = formatUptime(usageData.uptime);
+
+                // Fetch MCP status
+                const mcpRes = await fetch(`${API_BASE}/api/mcp/status`);
+                const mcpData = await mcpRes.json();
+                
+                // Update mode
+                const modeBadge = document.getElementById('environment-mode');
+                if (mcpData.mock_mode) {
+                    modeBadge.innerText = 'Mock Fallback Mode';
+                    modeBadge.style.color = 'var(--accent)';
+                    modeBadge.style.borderColor = 'rgba(0, 245, 212, 0.3)';
+                } else {
+                    modeBadge.innerText = 'Enterprise Production';
+                    modeBadge.style.color = '#c084fc';
+                    modeBadge.style.borderColor = 'rgba(192, 132, 252, 0.3)';
+                }
+
+                // Render Servers
+                renderServers(mcpData.connected_servers);
+
+                // Render Tools
+                allTools = mcpData.tools || [];
+                renderTools(allTools);
+
+                // Fetch Logs
+                const logsRes = await fetch(`${API_BASE}/api/mcp/logs`);
+                const logsData = await logsRes.json();
+                renderLogs(logsData);
+
+            } catch (err) {
+                console.error("Error updating dashboard data:", err);
+            }
+        }
+
+        function formatUptime(seconds) {
+            if (!seconds) return '0s';
+            if (seconds < 60) return `${seconds}s`;
+            const min = Math.floor(seconds / 60);
+            if (min < 60) return `${min}m`;
+            const hr = Math.floor(min / 60);
+            const remainingMin = min % 60;
+            return `${hr}h ${remainingMin}m`;
+        }
+
+        function renderServers(servers) {
+            const container = document.getElementById('server-list-container');
+            const countBadge = document.getElementById('servers-count');
+            
+            if (!servers || servers.length === 0) {
+                countBadge.innerText = '0 Servers';
+                container.innerHTML = `
+                    <div style="text-align: center; color: var(--text-muted); padding: 1.5rem; border: 1px dashed rgba(255,255,255,0.05); border-radius:12px;">
+                        No external MCP server processes running.<br>
+                        Running standard local built-in fallback actions.
+                    </div>
+                `;
+                return;
+            }
+
+            countBadge.innerText = `${servers.length} server${servers.length > 1 ? 's' : ''}`;
+            container.innerHTML = servers.map(server => `
+                <div class="server-item">
+                    <div class="server-details">
+                        <div class="server-name">
+                            <i data-lucide="terminal" style="width: 16px; height: 16px; color: var(--primary)"></i>
+                            ${server.name}
+                        </div>
+                        <div class="server-cmd" title='${JSON.stringify(server.command)}'>
+                            ${server.command.join(' ')}
+                        </div>
+                    </div>
+                    <div class="server-meta">
+                        <div class="tools-count-badge">${server.tool_count} tool${server.tool_count !== 1 ? 's' : ''}</div>
+                        <div class="indicator-online">
+                            <div class="pulse-dot" style="background-color: ${server.initialized ? 'var(--success)' : 'var(--danger)'}; box-shadow: 0 0 10px ${server.initialized ? 'var(--success)' : 'var(--danger)'};"></div>
+                            ${server.initialized ? 'Connected' : 'Failed'}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function renderTools(tools) {
+            const container = document.getElementById('tools-list-container');
+            const countBadge = document.getElementById('tools-count');
+            
+            const searchValue = document.getElementById('tool-search').value.toLowerCase().trim();
+            const filtered = tools.filter(t => 
+                t.name.toLowerCase().includes(searchValue) || 
+                t.description.toLowerCase().includes(searchValue)
+            );
+
+            countBadge.innerText = `${filtered.length} tool${filtered.length !== 1 ? 's' : ''}`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No tools match search criteria.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(tool => `
+                <div class="tool-card">
+                    <div class="tool-name">${tool.name}</div>
+                    <div class="tool-desc">${tool.description || 'No description provided.'}</div>
+                    <div class="tool-schema">
+                        <strong>Input Schema:</strong> ${JSON.stringify(tool.inputSchema || {}, null, 2)}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderLogs(logs) {
+            const container = document.getElementById('logs-container');
+            if (!logs || logs.length === 0) {
+                container.innerHTML = `
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 2rem;">No system operations logged yet.</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            container.innerHTML = logs.map(log => {
+                let badgeClass = 'badge-type';
+                if (log.type.startsWith('slack_')) badgeClass += ' badge-slack';
+                else if (log.type === 'tool_execution') badgeClass += ' badge-tool';
+                else if (log.type === 'mcp_connect') badgeClass += ' badge-mcp';
+
+                const statusClass = log.status === 'success' ? 'status-success' : (log.status === 'failed' ? 'status-failed' : 'color: var(--text-main)');
+
+                return `
+                    <tr>
+                        <td class="log-time">${log.timestamp.split(' ')[1]}</td>
+                        <td>
+                            <div class="${badgeClass}">${log.type}</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;" title="${log.detail}">${log.detail}</div>
+                        </td>
+                        <td class="${statusClass}">${log.status}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function connectServer(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('server-name');
+            const cmdInput = document.getElementById('server-cmd');
+            const statusText = document.getElementById('connect-status');
+
+            statusText.innerText = "Attempting connection...";
+            statusText.style.color = "var(--text-muted)";
+
+            try {
+                const name = nameInput.value.trim();
+                const command = JSON.parse(cmdInput.value.trim());
+
+                if (!Array.isArray(command)) {
+                    throw new Error("Command must be a JSON array of strings.");
+                }
+
+                const res = await fetch(`${API_BASE}/api/mcp/connect`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, command })
+                });
+
+                const result = await res.json();
+                if (result.status === 'success') {
+                    statusText.innerText = "Success! Server connected.";
+                    statusText.style.color = "var(--success)";
+                    nameInput.value = '';
+                    cmdInput.value = '';
+                    fetchSystemData();
+                } else {
+                    statusText.innerText = `Failed: ${result.message}`;
+                    statusText.style.color = "var(--danger)";
+                }
+            } catch (err) {
+                statusText.innerText = `Error: ${err.message}`;
+                statusText.style.color = "var(--danger)";
+            }
+        }
+
+        // Search listener
+        document.getElementById('tool-search').addEventListener('input', () => renderTools(allTools));
+
+        // Initial fetch and start interval
+        fetchSystemData();
+        setInterval(fetchSystemData, 3000); // refresh every 3 seconds
+
+        // Initialize icons
+        lucide.createIcons();
+    </script>
+</body>
+</html>
